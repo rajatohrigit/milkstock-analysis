@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "milkstock-analysis",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "AUDIT",
+      "database_name": "milkstock-audit",
+      "database_id": "e46d1797-5e4a-40b0-8c68-6598db3be1d1"
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {generateKeyPair,exportJWK,exportPKCS8,SignJWT} from 'jose';
-import {onRequest} from '../functions/api/workbook.js';
+import worker from '../worker.js';
 
 const {privateKey,publicKey}=await generateKeyPair('RS256',{extractable:true});
 const email='viewer@example.org';
@@ -19,8 +19,8 @@ globalThis.fetch=async input=>{
  downloads++;
  return new Response('a,b');
 };
-const call=(jwt='',previous='')=>onRequest({env,request:new Request('https://example.org/api/workbook',{headers:{
- 'Cf-Access-Jwt-Assertion':jwt,'X-Drive-Version':previous}})});
+const call=(jwt='',previous='')=>worker.fetch(new Request('https://example.org/api/workbook',{headers:{
+ 'Cf-Access-Jwt-Assertion':jwt,'X-Drive-Version':previous}}),env);
 const sign=aud=>new SignJWT({email}).setIssuer(issuer).setAudience(aud).setExpirationTime('2m').setProtectedHeader({alg:'RS256'}).sign(privateKey);
 const token=await sign('dashboard');
 assert.equal((await call()).status,403);
