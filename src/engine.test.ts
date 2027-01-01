@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseFile,profile,stats,numValues,aggregate,diagnostics,reconcile,forecast,parseDate,numberCell,cleanedCsv,findPairs} from './engine';
+import {parseFile,profile,stats,numValues,aggregate,diagnostics,reconcile,forecast,parseDate,numberCell,cleanedCsv,findPairs,availableMeasures} from './engine';
 const csv=new File(['Date,Transaction_Type,Quantity,Unit,Recipient,Remarks\n01/04/2026,Purchase,40,lt,,\n2026-04-01,Issue,35,lt,Kitchen,\n02/04/2026,Purchase,500,ml,,\n2026-04-02,Issue,15,lt,Kitchen,Verify\n2026-04-03,Issue,15,lt,Kitchen,\n2026-04-03,Issue,15,lt,Kitchen,\n2026-04-04,Issue,1000,lt,Kitchen,\n2026-04-05,Issue,,lt,Kitchen,Missing'], 'test.csv');
 let parsed=await parseFile(csv),ds=profile(parsed.sheets[0]);
 const col=ds.columns.find(c=>c.name==='Quantity')!,date=ds.columns.find(c=>c.name==='Date')!,type=ds.columns.find(c=>c.name==='Transaction_Type')!;
@@ -41,3 +41,20 @@ if(path){
  const pd=aggregate(d.rows,date.key,pair.left,'L'),id=aggregate(d.rows,date.key,pair.right,'L'),rec=reconcile(d.rows,date.key,pair.left,pair.right);
  const a=seriesProfile(pd)!,b=seriesProfile(id)!;assert.equal(a.summary.sum,3733);assert.equal(b.summary.sum,3727);assert.equal(a.summary.count,108);assert.equal(a.peak[0].date,'2026-04-17');assert.equal(a.low[0].date,'2026-04-13');assert.equal(pairedCorrelation(rec)?.count,108);console.log('Purchase strongest week decline:',a.strongestDrop,'Correlation:',pairedCorrelation(rec),'Longest decline:',a.decline);
 }
+
+const register=profile({name:'Stock Register',matrix:[
+ ['Date','PARTICULARS','Receipt','Issue','Unit'],
+ ['2026-04-01','Purchase',10,null,'L'],
+ ['2026-04-01','Issue',null,8,'L'],
+ ['2026-04-02','Purchase',20,null,'L'],
+ ['2026-04-02','Issue',null,12,'L'],
+]});
+const transaction=register.columns.find(c=>c.name==='PARTICULARS')!;
+const purchases=register.rows.filter(row=>row.cells[transaction.key].value==='Purchase');
+const numericColumns=register.columns.filter(c=>c.kind==='numeric');
+const [receipt]=availableMeasures(purchases,numericColumns);
+assert.deepEqual(availableMeasures(purchases,numericColumns).map(c=>c.name),['Receipt']);
+assert.deepEqual(availableMeasures(register.rows.filter(row=>row.cells[transaction.key].value==='Issue'),numericColumns).map(c=>c.name),['Issue']);
+assert.deepEqual(availableMeasures([],numericColumns),[]);
+const totals=stats(numValues(purchases,receipt.key,'L'))!;
+assert.deepEqual([totals.sum,totals.mean,totals.min,totals.max],[30,15,10,20]);

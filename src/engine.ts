@@ -63,6 +63,17 @@ export function profile(sheet:Sheet,order:'DMY'|'MDY'='DMY',headerOverride?:numb
 }
 export function stats(values:number[]):Stats|null{if(!values.length)return null;const v=[...values].sort((a,b)=>a-b),sum=v.reduce((s,x)=>s+x,0),mean=sum/v.length;let q=(p:number)=>{let i=(v.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return v[lo]+(v[hi]-v[lo])*(i-lo)};return{count:v.length,sum,mean,median:q(.5),min:v[0],max:v.at(-1)!,std:Math.sqrt(v.reduce((s,x)=>s+(x-mean)**2,0)/v.length),q1:q(.25),q3:q(.75)}}
 export function numValues(rows:Row[],key:string,unit:string){return rows.map(r=>r.cells[key]).filter(c=>c&&typeof c.value==='number'&&!c.invalid&&c.unit===unit).map(c=>c.value as number)}
+export function availableMeasures(rows:Row[],columns:Column[]){
+ const available=new Map<string,Set<string>>();
+ for(const row of rows)for(const col of columns){
+  const cell=row.cells[col.key];
+  if(!cell||typeof cell.value!=='number'||cell.invalid)continue;
+  const units=available.get(col.key)??new Set<string>();
+  units.add(cell.unit);
+  available.set(col.key,units);
+ }
+ return columns.flatMap(col=>available.has(col.key)?[{...col,units:[...available.get(col.key)!].sort()}]:[]);
+}
 export function unitStats(rows:Row[],col:Column){const units=[...new Set(rows.map(r=>r.cells[col.key]).filter(c=>typeof c.value==='number'&&!c.invalid).map(c=>c.unit))];return units.map(unit=>({unit,...stats(numValues(rows,col.key,unit))!}))}
 export function validDate(r:Row,key:string){let c=r.cells[key];return c&&!c.invalid&&typeof c.value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(c.value)?c.value:null}
 export function aggregate(rows:Row[],dateKey:string,numKey:string,unit:string,period:'day'|'month'|'week'|'year'='day'){const map=new Map<string,{date:string;value:number;count:number;days:Set<string>}>();for(let r of rows){let d=validDate(r,dateKey),c=r.cells[numKey];if(!d||!c||typeof c.value!=='number'||c.invalid||c.unit!==unit)continue;let k=period==='month'?d.slice(0,7):period==='year'?d.slice(0,4):period==='week'?dateIso(Date.parse(d)-((new Date(d).getUTCDay()+6)%7)*DAY):d;let item=map.get(k)||{date:k,value:0,count:0,days:new Set<string>()};item.value+=c.value;item.count++;item.days.add(d);map.set(k,item)}return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(({days,...r})=>({...r,days:days.size}))}
