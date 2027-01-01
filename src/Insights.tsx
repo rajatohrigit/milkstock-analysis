@@ -28,9 +28,9 @@ export function Drivers({daily,metric,v}:{daily:Point[],metric:string,v:(n?:numb
  const pairs=Array.from({length:7},(_,i)=>{const t=end-(6-i)*DAY,now=dateIso(t),then=dateIso(t-7*DAY),a=lookup.get(now),b=lookup.get(then);return {now,then,a,b,diff:a!==undefined&&b!==undefined?a-b:null}}).filter(d=>d.diff!==null)
  if(!pairs.length)return <section className="panel">Include two weeks of dated values to compare matching weekdays.</section>
  const sorted=[...pairs].sort((a,b)=>Math.abs(b.diff!)-Math.abs(a.diff!)),top=sorted[0],net=pairs.reduce((n,p)=>n+p.diff!,0),max=Math.abs(top.diff!)||1
- return <section className="panel pulse"><h2>Which days explain the change in {metric.toLowerCase()}?</h2><p>Latest week ending {date(dateIso(end))} compared with the same weekdays one week earlier · {pairs.length} matched days</p>
- <div className="drivers">{pairs.map(d=><div key={d.now} title={d.then+' to '+d.now}><b>{date(d.now)}</b><span>{v(d.b)} → {v(d.a)}</span><div><i style={{width:Math.abs(d.diff!)/max*49+'%',...(d.diff!<0?{right:'50%',background:'#bd7444'}:{left:'50%'})}}/></div><strong>{d.diff!>0?'+':''}{v(d.diff!)}</strong></div>)}</div>
- <p className="takeaway">Across matched days, {metric.toLowerCase()} {net===0?'was unchanged':(net>0?'rose by ':'fell by ')+v(Math.abs(net))} overall. {top.diff!==0&&<>The largest shift was on {date(top.now)}, from {v(top.b)} on {date(top.then)} to {v(top.a)}. Check the schedule and delivery records for those dates.</>}</p></section>
+ return <section className="panel pulse"><h2>{metric} compared with the previous week</h2><p>Each row compares {metric.toLowerCase()} on two dates one week apart. {pairs.length} dates had values in both weeks.</p>
+ <div className="drivers">{pairs.map(d=><div key={d.now} title={d.then+' to '+d.now}><b>{date(d.then)} → {date(d.now)}</b><span>{v(d.b)} → {v(d.a)}</span><div><i style={{width:Math.abs(d.diff!)/max*49+'%',...(d.diff!<0?{right:'50%',background:'#bd7444'}:{left:'50%'})}}/></div><strong>{d.diff!>0?'+':''}{v(d.diff!)}</strong></div>)}</div>
+ <p className="takeaway">Across matched days, {metric.toLowerCase()} {net===0?'was unchanged':(net>0?'rose by ':'fell by ')+v(Math.abs(net))} overall. {top.diff!==0&&<>The largest change was from {v(top.b)} on {date(top.then)} to {v(top.a)} on {date(top.now)}.</>}</p></section>
 }
 export function ForecastCheck({daily,v}:{daily:Point[],v:(n?:number)=>string}){
  if(daily.length<21)return null
