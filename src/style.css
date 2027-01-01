@@ -67,3 +67,11 @@
 .auth-steps { padding-left: 22px; list-style: decimal; color: #486459; line-height: 1.55; font-size: 14px; }
 .auth-steps li + li { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .auth-mode button { transition: none; } }
+
+.access-toolbar { display: flex; justify-content: flex-end; padding: 8px 16px; background: #edf4ef; }
+.access-card { width: min(100%, 680px); }
+.access-actions, .access-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.access-actions { margin-top: 18px; }
+.access-list li { padding: 12px 0; border-bottom: 1px solid #dce8e0; }
+.access-list li div { flex: 1 1 190px; overflow-wrap: anywhere; }
+.access-list li span { display: block; font-size: 13px; text-transform: capitalize; }

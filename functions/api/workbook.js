@@ -27,21 +27,36 @@ async function driveToken(secret) {
 const headers = {'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'};
 const fail = status => new Response(null,{status,headers});
 
-export async function onRequest({request,env}) {
-  if (request.method !== 'GET') return fail(405);
+export async function identity(request){
   const jwt = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
-  if (!jwt) return fail(403);
+  if (!jwt) return null;
   let email;
   try {
     const {payload} = await jwtVerify(jwt,keys,{
       issuer:['https://accounts.google.com','accounts.google.com'],
       audience:config.clientId, algorithms:['RS256'], requiredClaims:['sub','exp','email']
     });
-    if (payload.email_verified !== true) return fail(403);
+    if (payload.email_verified !== true) return null;
     email = payload.email.trim().toLowerCase();
-    if (!email || !env.VIEWERS.toLowerCase().split(',').some(v=>v.trim()===email)) return fail(403);
-  } catch { return fail(403); }
+    return email || null;
+  } catch { return null; }
+}
 
+export async function membership(env,email){
+  const listed=(value)=>String(value??'').split(',').some(v=>v.trim().toLowerCase()===email);
+  if(listed(env.ADMINS)) return 'admin';
+  const row=await env.AUDIT.prepare('SELECT status FROM access_requests WHERE email=?').bind(email).first();
+  return row?.status ?? (listed(env.VIEWERS)?'approved':'new');
+}
+
+export async function onRequest({request,env}) {
+  if (request.method !== 'GET') return fail(405);
+  const email=await identity(request);
+  if(!email)return fail(403);
+  try {
+    const role=await membership(env,email);
+    if(role!=='admin'&&role!=='approved')return fail(403);
+  } catch {return fail(503)}
   const id = env.DRIVE_FILE_ID;
   if (!id || !/^[\w-]+$/.test(id) || !env.AUDIT) return fail(503);
   try {
