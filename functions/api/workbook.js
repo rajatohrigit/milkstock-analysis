@@ -56,6 +56,7 @@ export async function onRequest({request,env}) {
   try {
     const role=await membership(env,email);
     if(role!=='admin'&&role!=='approved')return fail(403);
+    if(role==='approved')await env.AUDIT.prepare('INSERT INTO viewer_activity(email) VALUES (?) ON CONFLICT(email) DO UPDATE SET last_seen=CURRENT_TIMESTAMP').bind(email).run();
   } catch {return fail(503)}
   const id = env.DRIVE_FILE_ID;
   if (!id || !/^[\w-]+$/.test(id) || !env.AUDIT) return fail(503);

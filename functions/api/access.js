@@ -15,7 +15,11 @@ export async function access(request,env){
    for(const viewer of String(env.VIEWERS??'').toLowerCase().split(',').map(x=>x.trim())){
     if(viewer&&!known.has(viewer)&&!admins.includes(viewer))results.push({email:viewer,status:'approved'});
    }
-   return reply({role,users:results});
+   const {results:activity}=await env.AUDIT.prepare("SELECT email,last_seen,last_seen >= datetime('now','-2 minutes') AS online FROM viewer_activity").all();
+   const {results:history}=await env.AUDIT.prepare('SELECT email,MAX(issued_utc) AS last_delivery FROM deliveries GROUP BY email').all();
+   const activityByEmail=new Map(activity.map(row=>[row.email,row]));
+   const historyByEmail=new Map(history.map(row=>[row.email,row.last_delivery]));
+   return reply({role,users:results.map(row=>({...row,...activityByEmail.get(row.email),last_delivery:historyByEmail.get(row.email)}))});
   }
   if(request.method!=='POST')return reply({},405);
   const {action,target}=await request.json();

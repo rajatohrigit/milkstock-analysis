@@ -9,7 +9,7 @@ const issuer='https://accounts.google.com';
 const logs=[];
 const env={VIEWERS:email,DRIVE_FILE_ID:'abc',
  GOOGLE_SERVICE_ACCOUNT:JSON.stringify({client_email:'reader@example.org',private_key:await exportPKCS8(privateKey)}),
- AUDIT:{prepare:sql=>sql.startsWith('SELECT')?{bind:()=>({first:()=>null})}:({bind:(...args)=>({run:()=>{logs.push(args);return {success:true}}})})}};
+ AUDIT:{prepare:sql=>sql.startsWith('INSERT INTO viewer_activity')?{bind:()=>({run:()=>({success:true})})}:sql.startsWith('SELECT')?{bind:()=>({first:()=>null})}:({bind:(...args)=>({run:()=>{logs.push(args);return {success:true}}})})}};
 let downloads=0,version='1';
 globalThis.fetch=async input=>{
  const url=String(input);
