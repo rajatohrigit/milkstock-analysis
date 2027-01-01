@@ -1,6 +1,6 @@
 import config from '../google-client.json';
 import BusinessReport from './BusinessReport';
-import React,{useState,useMemo,useEffect,useRef} from 'react';
+import React,{useState,useMemo,useEffect,useRef,useContext,createContext} from 'react';
 import {AreaChart,Area,BarChart,Bar,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,Legend,ReferenceLine,Cell as ChartCell} from 'recharts';
 import {LayoutDashboard,ChartNoAxesCombined,SearchCheck,ChartSpline,SlidersHorizontal,UploadCloud,FileSpreadsheet,Download,ChevronDown,ChevronLeft,ChevronRight,CheckCircle2,AlertTriangle,Database,Rows3,Columns3,FileCheck,Filter,X,Search,ArrowUpRight,ArrowDownRight,FolderOpen,Info,Leaf,CalendarDays,RefreshCw,FileWarning,Menu} from 'lucide-react';
 import {type Dataset,type Row,type Column,type Sheet,type Anomaly,parseFile,profile,headerIndex,stats,fmt,unitStats,numValues,aggregate,frequencies,diagnostics,reconcile,findPairs,forecast,monthTrend,download,cleanedCsv,anomalyCsv,validDate,display,keyName} from './engine';
@@ -57,7 +57,7 @@ function Workspace({uploaded,onNewFile,sync}:{sync?:string;uploaded:UploadedData
  const cleaningFindings=basicAnoms.filter(a=>a.type==='Missing value'||a.type==='Invalid value'||a.type==='Duplicate'||a.type==='Remark');
  const exportAnomalies=()=>download('anomaly-report.csv',anomalyCsv(anomalies));const exportClean=()=>download('cleaned-data.csv',cleanedCsv(rows,ds.columns));
  return <div className="app-shell"><aside className={'sidebar '+(menu?'opened':'')}><div className="brand"><div className="brand-icon"><Leaf size={23} strokeWidth={2.4}/></div><div><b>MilkStock</b><span>INTELLIGENCE</span></div></div><div className="side-caption">REPORTS</div>{!drive&&<button className="nav-item upload-nav" onClick={onNewFile}><CheckCircle2 size={20}/><div><b>Change file</b><small>Upload another spreadsheet</small></div></button>}<nav aria-label="Analytics modules">{TABS.map(t=><button key={t.name} aria-current={tab===t.name?'page':undefined} className={'nav-item '+(tab===t.name?'active':'')} onClick={()=>switchTab(t.name)}><t.icon size={20}/><div><b>{t.name==='Overview'?'Data Quality':t.name}</b><small>{t.label}</small></div></button>)}</nav><div className="side-bottom"><div className="local-note"><span className="status-dot"></span>Private by design<p>{drive?'Drive access is logged.':'Files stay in your browser.'}</p></div></div></aside>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
- <main className="main"><header className="topbar"><div className="top-left"><button className="icon-btn mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Open menu"><Menu size={23}/></button><span className="top-title">Data intelligence</span><span className="top-path">/ {tab==='Overview'?'Data Quality':tab}</span></div><div className="top-actions"><button className="button secondary header-export" onClick={exportClean}><Download size={17}/>Data CSV</button>{drive?<a className="button primary" href="/">Sign out</a>:<button className="button primary" onClick={onNewFile}><UploadCloud size={17}/>New file</button>}</div></header><div className="content">{sync&&<p className="sync-status">{sync}</p>}
+ <main className="main"><header className="topbar"><div className="top-left"><button className="icon-btn mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Open menu"><Menu size={23}/></button><span className="top-title">Data intelligence</span><span className="top-path">/ {tab==='Overview'?'Data Quality':tab}</span></div><div className="top-actions"><ThemeControls/><button className="button secondary header-export" onClick={exportClean}><Download size={17}/>Data CSV</button>{drive?<a className="button primary" href="/">Sign out</a>:<button className="button primary" onClick={onNewFile}><UploadCloud size={17}/>New file</button>}</div></header><div className="content">{sync&&<p className="sync-status">{sync}</p>}
  <nav className="phone-tabs" aria-label="Reports">{TABS.map(t=><button key={t.name} aria-current={tab===t.name?'page':undefined} onClick={()=>switchTab(t.name)}>{t.name==='Overview'?'Data Quality':t.name}</button>)}</nav><div className="page-head" key={tab}><div><div className="overline"><span className="status-dot"></span> {currentTab.label}</div><h1>{tab==='Overview'?'Data quality':tab==='Descriptive'?'Performance overview':tab==='Diagnostic'?'Why did it happen?':tab==='Predictive'?'What is likely to happen?':'What should be done?'}</h1><p>{tab==='Overview'?'Check what is in each column, how complete it is and whether the values can be used.':tab==='Descriptive'?'See the totals, averages and changes over time.':tab==='Diagnostic'?'Look for patterns that may help explain changes in your results.':tab==='Predictive'?'Use past records to estimate what may happen next.':'Get practical steps and see how changes in demand affect your plan.'}</p></div><div className="file-state"><FileSpreadsheet size={21}/><div><b title={fileName}>{fileName}</b><small>Uploaded file · {sheets.length} {sheets.length===1?'sheet':'sheets'}</small></div></div></div>
  {tab==='Overview'?<Card className="review-settings"><Heading title="Confirm the input format" sub="Choose the worksheet and check which row contains the column names."/><div className="review-inputs"><Select label="Worksheet" value={String(sheetIndex)} options={sheets.map((s,i)=>({value:String(i),label:s.name}))} onChange={v=>{setSheetIndex(+v);setHeader(undefined)}}/><label className="field"><span>Header row (1-based)</span><input type="number" min={1} max={Math.max(1,sheets[sheetIndex].matrix.length)} value={(header??headerIndex(sheets[sheetIndex].matrix))+1} onChange={e=>{let n=+e.target.value;if(n>=1&&n<=sheets[sheetIndex].matrix.length)setHeader(n-1)}}/></label><Select label="Date format" value={dateOrder} options={[{value:'DMY',label:'Day / month / year'},{value:'MDY',label:'Month / day / year'}]} onChange={v=>setDateOrder(v as 'DMY'|'MDY')}/></div>{warnings.length>0&&<div className="notice warn parse-warnings"><AlertTriangle size={18}/>{warnings.join(' · ')}</div>}</Card>:<>
  <details className="panel control-panel"><summary className="filterline"><Filter size={16}/> {sheets[sheetIndex].name} · {col?.name||"All records"} {activeUnit} · {fmt(rows.length,0)} rows <b>{filters?"Filters active":"Filters & worksheet"}</b><ChevronDown size={17}/></summary><div className="control-top"><div><span className="control-icon"><Filter size={18}/></span><b>Choose what to study</b><span className="muted small-text">{fmt(rows.length,0)} of {fmt(ds.rows.length,0)} records</span></div>{filters&&<button className="text-button" onClick={reset}><X size={14}/>Clear filters</button>}</div><div className="control-grid"><Select label="Worksheet" value={String(sheetIndex)} options={sheets.map((s,i)=>({value:String(i),label:s.name}))} onChange={v=>{setSheetIndex(+v);setHeader(undefined);}}/><Select label="Number to study" value={actualNum} options={numeric.length?choices(numeric):[{value:'',label:'No numeric fields'}]} disabled={!numeric.length} onChange={v=>{setNumKey(v);setUnit('')}}/><Select label="Unit" value={activeUnit} options={col?.units.length?col.units.map(u=>({value:u,label:u||'Unitless'})):[{value:'',label:'Unavailable'}]} onChange={setUnit} disabled={!col}/><Select label="Date field" value={actualDate} options={dates.length?choices(dates):[{value:'',label:'No date fields'}]} onChange={v=>{setDateKey(v);setStart('');setEnd('')}} disabled={!dates.length}/><label className="field"><span>From date</span><input type="date" value={start} min={datesAll[0]} max={end||datesAll.at(-1)} disabled={!dates.length} onChange={e=>setStart(e.target.value)}/></label><label className="field"><span>To date</span><input type="date" value={end} min={start||datesAll[0]} max={datesAll.at(-1)} disabled={!dates.length} onChange={e=>setEnd(e.target.value)}/></label><Select label="Group by column" value={actualCat} options={cats.length?choices(cats):[{value:'',label:'No categorical fields'}]} onChange={v=>{setCatKey(v);setCatValue('')}} disabled={!cats.length}/><Select label="Category filter" value={catValue} options={[{value:'',label:'All categories'},...catOptions.filter(c=>c.name!=='(Missing)').map(c=>({value:c.name,label:c.name+' ('+c.count+')'}))]} onChange={setCatValue} disabled={!cats.length}/></div></details>
@@ -129,7 +129,7 @@ function SignIn(){
   return ()=>{script.onload=null;script.remove()};
  },[]);
  if(token)return <AccountAccess token={token} mode={mode}/>;
- return <main className="auth-page auth-landing">
+ return <main className="auth-page auth-landing"><ThemeControls/>
   <div className="auth-layout">
    <aside className="auth-intro">
     <div className="auth-identity"><div className="brand-icon"><Leaf size={25} aria-hidden="true"/></div>MilkStock Intelligence</div>
@@ -190,7 +190,7 @@ function AccountAccess({token,mode}:{token:string;mode:string}){
   {access.role==='admin'&&<div className="access-toolbar"><button className="button secondary" onClick={()=>{setManage(true);void load()}}>Manage access</button></div>}
   <DriveApp token={token}/>
  </>;
- return <main className="auth-page"><section className="auth-card access-card">
+ return <main className="auth-page"><ThemeControls/><section className="auth-card access-card">
   {manage&&access?.role==='admin'&&<nav className="admin-nav" aria-label="Administrator workspace"><button className="button primary" onClick={()=>setManage(false)}>Open company reports</button><span aria-current="page">Manage access</span></nav>}
   <h1>{manage?'Manage company access':'Company access'}</h1>
   {!access&&!error&&<p role="status">Checking your account…</p>}
@@ -259,6 +259,16 @@ function DriveApp({token}:{token:string}){
  if(!uploaded)return <main className="auth-page"><section className="auth-card"><h1>MilkStock Intelligence</h1><p role="status">{status}</p><a className="button secondary" href="/">Back to sign-in</a></section></main>;
  return <Workspace key={JSON.stringify(uploaded.sheets.map(s=>s.name))} uploaded={uploaded} onNewFile={()=>{}} sync={status}/>;
 }
+const ThemeContext=createContext<{theme:'light'|'dark';setTheme:(theme:'light'|'dark')=>void}>({theme:'light',setTheme:()=>{}});
+
+function ThemeControls(){
+ const {theme,setTheme}=useContext(ThemeContext);
+ return <div className="theme-controls" role="group" aria-label="Color theme">
+  <button type="button" aria-pressed={theme==='light'} onClick={()=>setTheme('light')}>Light</button>
+  <button type="button" aria-pressed={theme==='dark'} onClick={()=>setTheme('dark')}>Dark</button>
+ </div>;
+}
+
 export default function App(){
  const [theme,setTheme]=useState<'light'|'dark'>(()=>{
   try{return localStorage.getItem('milkstock-theme')==='dark'?'dark':'light'}
@@ -268,11 +278,7 @@ export default function App(){
   document.documentElement.dataset.theme=theme;
   try{localStorage.setItem('milkstock-theme',theme)}catch{}
  },[theme]);
- return <>
-  <div className="theme-controls" role="group" aria-label="Color theme">
-   <button type="button" aria-pressed={theme==='light'} onClick={()=>setTheme('light')}>Light</button>
-   <button type="button" aria-pressed={theme==='dark'} onClick={()=>setTheme('dark')}>Dark</button>
-  </div>
+ return <ThemeContext.Provider value={{theme,setTheme}}>
   {drive?<SignIn/>:<LocalApp/>}
- </>;
+ </ThemeContext.Provider>;
 }

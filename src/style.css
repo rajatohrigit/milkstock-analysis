@@ -118,3 +118,14 @@
 [data-theme="dark"] .recharts-default-tooltip :is(.recharts-tooltip-label,.recharts-tooltip-item) { color:#edf5ee!important; }
 [data-theme="dark"] .recharts-line-curve[stroke="#174434"] { stroke:#86d4aa; }
 [data-theme="dark"] .recharts-cartesian-grid line { stroke:#41594c; }
+
+.theme-controls { display:inline-flex; flex-shrink:0; justify-content:center; z-index:auto; padding:3px; border:1px solid var(--line); border-radius:10px; }
+.theme-controls button { padding:5px 9px; font-size:13px; }
+.auth-page { position:relative; min-height:100dvh; padding-top:64px; }
+.auth-page > .theme-controls { position:absolute; inset:16px 16px auto auto; }
+.app-shell .main { animation-fill-mode: backwards; }
+@media(max-width:520px) {
+ .topbar { flex-wrap:wrap; }
+ .top-actions { flex-wrap:wrap; gap:6px; }
+}
+@media print { .theme-controls { display:none; } }
