@@ -6,24 +6,29 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
-    "test": "node --import tsx src/engine.test.ts"
+    "test": "node --import tsx src/engine.test.ts && node tests/drive.mjs"
   },
   "dependencies": {
+    "jose": "^6.3.1",
+    "lucide-react": "^0.468.0",
+    "papaparse": "^5.5.3",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "recharts": "^3.1.0",
-    "xlsx": "^0.18.5",
-    "papaparse": "^5.5.3",
-    "lucide-react": "^0.468.0"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
-    "vite": "^6.3.5",
-    "typescript": "^5.8.3",
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/papaparse": "^5.3.16",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/papaparse": "^5.3.16",
     "tailwindcss": "^4.1.0",
-    "@tailwindcss/vite": "^4.1.0",
-    "tsx": "^4.19.4"
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }

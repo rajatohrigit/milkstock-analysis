@@ -5,3 +5,6 @@ dist/
 .env*
 *.xlsx
 *.csv
+
+.dev.vars*
+.wrangler/

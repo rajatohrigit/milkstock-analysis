@@ -1,9 +1,36 @@
 # MilkStock Intelligence
 
-Extract the ZIP. Use Node.js 24. In the folder with package.json run npm ci, npm test, then npm run build. Use npm run dev to preview locally.
+Production uses one private Google Drive file. Local development with Node 24, npm ci and npm run dev retains manual upload for testing. Run npm test and npm run build before deployment.
 
-For an existing GitHub project, keep your own changes. Compare and merge src/App.tsx, src/BusinessReport.tsx and src/style.css. Add src/Insights.tsx. Commit and push the changes to your connected branch. For a new repository upload the extracted files with package.json at the root. Keep private spreadsheets out of Git.
+## One-time setup for administrators
 
-Cloudflare Pages can build this project with npm run build and output folder dist. Use the branch connected to your site. Check the deployment preview before sharing.
+1. In Google Cloud enable Google Drive API. Create a dedicated service account without project roles or domain-wide delegation. Create a JSON key if company policy permits it. Keep it outside the repository. Rotate it according to company policy. If key creation or sharing is blocked, contact your Workspace administrator before proceeding.
+2. In Drive keep General access Restricted. Share only the source file with the service account client_email as Viewer with download allowed. Limit editing to trusted staff. Copy the file ID between /d/ and the next slash in the Drive link. Update the same file in place. A replacement with a different ID requires a configuration change.
+3. In Cloudflare Zero Trust connect Google Workspace as an identity provider and enable group membership claims. Create an Access self-hosted application for the entire production hostname including /api/* with one Allow policy for your analytics group. Restrict login to that identity provider, require MFA in Workspace, choose a short session and remove bypass policies. Record the application AUD and team URL. Protect alternate hosts or redirect them to the protected domain. Leave production secrets and bindings out of previews. Disable caching for /api/* and remove any matching Cache Everything rules.
+4. In Cloudflare D1 create milkstock-audit. Run audit.sql in its SQL console. Restrict console access to audit administrators. In Pages project settings add a production D1 binding named AUDIT pointing to this database.
+5. Add these production variables under Pages Settings, Variables and Secrets. Redeploy after changing settings.
 
-Open a CSV or XLSX to see the descriptive report. Switch directly to Data Quality or any other report. Forecasts are estimates. Confirm stock on hand before placing orders.
+| Name | Value |
+|---|---|
+| ACCESS_ISSUER | https://your-team.cloudflareaccess.com without a trailing slash |
+| ACCESS_AUD | Access application audience tag |
+| VIEWERS | Comma-separated individual approved email addresses, never a group alias |
+| DRIVE_FILE_ID | Drive file ID only |
+| GOOGLE_SERVICE_ACCOUNT | Encrypted secret containing the full service account JSON with escaped newlines preserved |
+
+Both group admission and the individual list are required under this setup. Never use VITE_ for secrets. Only give deployment permissions to trusted maintainers.
+
+6. Deploy the repository root using Cloudflare Pages Git integration with npm run build and dist output. Include functions/ in the repository. Uploading only dist omits the API. For CLI deployment from the project root after configuration use npx wrangler login then npx wrangler pages deploy dist --project-name YOUR_PROJECT.
+7. Verify a signed-out browser is challenged, a nonmember is denied and an approved member sees the workbook. Check /api/workbook directly on every alternate hostname for unauthorized access. Edit a test cell, save, wait for Drive to sync and confirm the report and audit log update. Remove a test viewer, revoke their Access session and confirm access is denied.
+
+## Audit and operating limits
+
+In the D1 console run
+
+    SELECT issued_utc, email, file_id, version FROM deliveries ORDER BY id DESC LIMIT 100;
+
+Each row records an authorized file response prepared for delivery, including reloads and updates. Unchanged polls create no rows. Use Access logs for authentication attempts. Set a retention schedule for emails. The log cannot prove someone read a report. Auditing fails closed if D1 is unavailable.
+
+Every open dashboard checks after 30 seconds between requests. Background browser throttling, network delays and Drive processing can increase latency. No background copy runs while closed. XLSX and CSV are limited to 25 MiB. Native Google Sheets uses XLSX export subject to Google's 10 MB export limit. Check Drive API quotas for larger teams.
+
+Approved browsers receive the entire workbook including hidden sheets and can export or copy data. Publish a sanitized workbook if necessary. Removing access cannot recall downloaded copies. The server uses read-only Drive scope for files the dedicated account can access. Never share additional files with it.
