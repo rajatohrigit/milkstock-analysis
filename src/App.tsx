@@ -165,16 +165,24 @@ function AccountAccess({token,mode}:{token:string;mode:string}){
  const [access,setAccess]=useState<AccessStatus>();
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
+ const [grantEmail,setGrantEmail]=useState('');
+ const [notice,setNotice]=useState('');
  const [manage,setManage]=useState(mode==='admin');
 
  async function load(action?:string,target?:string){
   setBusy(true);
   setError('');
+  setNotice('');
   try{
    const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
    if(action){
     const response=await fetch('/api/access',{method:'POST',headers,body:JSON.stringify({action,target})});
-    if(!response.ok)throw Error();
+    if(!response.ok){
+     const result=await response.json();
+     setError(result.error??'The access change could not be saved. Refresh and try again.');
+     return;
+    }
+    if(action==='grant'){setGrantEmail('');setNotice('Report access granted to '+target?.trim().toLowerCase()+'.')}
    }
    const response=await fetch('/api/access',{headers,cache:'no-store'});
    if(!response.ok)throw Error();
@@ -198,7 +206,13 @@ function AccountAccess({token,mode}:{token:string;mode:string}){
   {access?.role==='new'&&mode==='register'&&<><p>Request permission to view company reports using your signed-in Google email.</p><button className="button primary" disabled={busy} onClick={()=>load('request')}>Request access</button></>}
   {access?.role==='pending'&&<p role="status">Request sent. An administrator must approve your email before you can open reports.</p>}
   {['denied','revoked'].includes(access?.role??'')&&<p>Access unavailable. Contact your administrator for help.</p>}
-  {manage&&<><p>Verify each requester before approving report access.</p>
+  {manage&&<><form className="access-grant" onSubmit={event=>{event.preventDefault();void load('grant',grantEmail)}}>
+   <label htmlFor="grant-email">Grant access by email</label>
+   <p>Enter the email the viewer uses to sign in with Google.</p>
+   <div><input id="grant-email" type="email" required maxLength={254} value={grantEmail} onChange={event=>setGrantEmail(event.target.value)} placeholder="name@company.com"/><button className="button primary" disabled={busy}>Grant access</button></div>
+  </form>
+  {notice&&<p role="status">{notice}</p>}
+  <p>Verify each requester before approving report access.</p>
    <p>{access?.users?.filter(u=>u.status==='pending').length??0} pending · {access?.users?.filter(u=>u.status==='approved').length??0} approved · {access?.users?.filter(u=>u.status==='approved'&&u.online).length??0} active in the last 2 minutes</p>
    <ul className="access-list">{access?.users?.map(user=><li key={user.email}>
     <div><strong>{user.email}</strong><span>{user.status==='approved'?'Approved viewer':user.status}{user.status==='approved'&&user.online?' · Online':''}</span><span>Last report delivery {user.last_delivery ? user.last_delivery+' UTC' : '—'}</span></div>

@@ -28,6 +28,13 @@ export async function access(request,env){
    return reply({role:await membership(env,email)});
   }
   if(role!=='admin')return reply({},403);
+  if(action==='grant'){
+   const viewer=typeof target==='string'?target.trim().toLowerCase():'';
+   if(viewer.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(viewer))return reply({error:'Enter a valid email address.'},400);
+   if(await membership(env,viewer)==='admin')return reply({error:'This account already has administrator access.'},409);
+   await env.AUDIT.prepare("INSERT INTO access_requests(email,status) VALUES (?,'approved') ON CONFLICT(email) DO UPDATE SET status='approved',updated_at=CURRENT_TIMESTAMP").bind(viewer).run();
+   return reply({ok:true});
+  }
   if(!['approved','revoked','denied'].includes(action)||typeof target!=='string'||await membership(env,target)==='admin')return reply({},400);
   const current=await membership(env,target);
   if((action==='approved'&&current!=='pending')||(action==='denied'&&current!=='pending')||(action==='revoked'&&current!=='approved'))return reply({},409);

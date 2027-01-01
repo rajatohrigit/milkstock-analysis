@@ -129,3 +129,9 @@
  .top-actions { flex-wrap:wrap; gap:6px; }
 }
 @media print { .theme-controls { display:none; } }
+
+.access-grant { margin:16px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--cream); }
+.access-grant label { font-weight:700; }
+.access-grant p { margin:4px 0 12px; color:var(--muted); font-size:14px; }
+.access-grant div { display:flex; flex-wrap:wrap; gap:8px; }
+.access-grant input { flex:1 1 220px; min-width:0; border:1px solid var(--line); border-radius:9px; padding:8px 12px; background:var(--surface); color:var(--ink); }
