@@ -1,8 +1,10 @@
+import config from '../../google-client.json' with {type:'json'};
 import {createRemoteJWKSet, jwtVerify, SignJWT, importPKCS8} from 'jose';
 
 const tokenUrl = 'https://oauth2.googleapis.com/token';
 const limit = 25 * 1024 * 1024;
-let keys, issuer, cached;
+let cached;
+const keys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
 async function driveToken(secret) {
   const account = JSON.parse(secret);
@@ -27,17 +29,15 @@ const fail = status => new Response(null,{status,headers});
 
 export async function onRequest({request,env}) {
   if (request.method !== 'GET') return fail(405);
-  const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!jwt || !env.ACCESS_AUD || !/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.ACCESS_ISSUER)) return fail(403);
+  const jwt = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!jwt) return fail(403);
   let email;
   try {
-    if (issuer !== env.ACCESS_ISSUER) {
-      issuer = env.ACCESS_ISSUER;
-      keys = createRemoteJWKSet(new URL(issuer+'/cdn-cgi/access/certs'));
-    }
     const {payload} = await jwtVerify(jwt,keys,{
-      issuer, audience:env.ACCESS_AUD, algorithms:['RS256'], requiredClaims:['exp','email']
+      issuer:['https://accounts.google.com','accounts.google.com'],
+      audience:config.clientId, algorithms:['RS256'], requiredClaims:['sub','exp','email']
     });
+    if (payload.email_verified !== true) return fail(403);
     email = payload.email.trim().toLowerCase();
     if (!email || !env.VIEWERS.toLowerCase().split(',').some(v=>v.trim()===email)) return fail(403);
   } catch { return fail(403); }

@@ -1,18 +1,19 @@
+import config from '../google-client.json' with {type:'json'};
 import assert from 'node:assert/strict';
 import {generateKeyPair,exportJWK,exportPKCS8,SignJWT} from 'jose';
 import worker from '../worker.js';
 
 const {privateKey,publicKey}=await generateKeyPair('RS256',{extractable:true});
 const email='viewer@example.org';
-const issuer='https://example.cloudflareaccess.com';
+const issuer='https://accounts.google.com';
 const logs=[];
-const env={ACCESS_ISSUER:issuer,ACCESS_AUD:'dashboard',VIEWERS:email,DRIVE_FILE_ID:'abc',
+const env={VIEWERS:email,DRIVE_FILE_ID:'abc',
  GOOGLE_SERVICE_ACCOUNT:JSON.stringify({client_email:'reader@example.org',private_key:await exportPKCS8(privateKey)}),
  AUDIT:{prepare:()=>({bind:(...args)=>({run:()=>{logs.push(args);return {success:true}}})})}};
 let downloads=0,version='1';
 globalThis.fetch=async input=>{
  const url=String(input);
- if(url.startsWith(issuer))return Response.json({keys:[await exportJWK(publicKey)]});
+ if(url==='https://www.googleapis.com/oauth2/v3/certs')return Response.json({keys:[await exportJWK(publicKey)]});
  if(url.includes('oauth2.googleapis.com'))return Response.json({access_token:'fake',expires_in:3600});
  if(url.includes('fields='))return Response.json({name:'stock.csv',version});
  assert.match(url,/abc\?alt=media/);
@@ -20,9 +21,11 @@ globalThis.fetch=async input=>{
  return new Response('a,b');
 };
 const call=(jwt='',previous='')=>worker.fetch(new Request('https://example.org/api/workbook',{headers:{
- 'Cf-Access-Jwt-Assertion':jwt,'X-Drive-Version':previous}}),env);
-const sign=aud=>new SignJWT({email}).setIssuer(issuer).setAudience(aud).setExpirationTime('2m').setProtectedHeader({alg:'RS256'}).sign(privateKey);
-const token=await sign('dashboard');
+ Authorization:'Bearer '+jwt,'X-Drive-Version':previous}}),env);
+const sign=(aud,verified=true,iss=issuer)=>new SignJWT({email,email_verified:verified}).setSubject('123').setIssuer(iss).setAudience(aud).setExpirationTime('2m').setProtectedHeader({alg:'RS256'}).sign(privateKey);
+const token=await sign(config.clientId);
+assert.equal((await call(await sign(config.clientId,false))).status,403);
+assert.equal((await call(await sign(config.clientId,true,'https://example.org'))).status,403);
 assert.equal((await call()).status,403);
 assert.equal((await call(await sign('other'))).status,403);
 env.VIEWERS='other@example.org';
