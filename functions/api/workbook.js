@@ -1,3 +1,4 @@
+import {sessionEmail} from './session.js';
 import config from '../../google-client.json' with {type:'json'};
 import {createRemoteJWKSet, jwtVerify, SignJWT, importPKCS8} from 'jose';
 
@@ -27,7 +28,7 @@ async function driveToken(secret) {
 const headers = {'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'};
 const fail = status => new Response(null,{status,headers});
 
-export async function identity(request){
+export async function verifyGoogle(request){
   const jwt = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
   if (!jwt) return null;
   let email;
@@ -42,6 +43,10 @@ export async function identity(request){
   } catch { return null; }
 }
 
+export async function identity(request,env){
+  return sessionEmail(request,env);
+}
+
 export async function membership(env,email){
   const listed=(value)=>String(value??'').split(',').some(v=>v.trim().toLowerCase()===email);
   if(listed(env.ADMINS)) return 'admin';
@@ -51,7 +56,7 @@ export async function membership(env,email){
 
 export async function onRequest({request,env}) {
   if (request.method !== 'GET') return fail(405);
-  const email=await identity(request);
+  const email=await identity(request,env);
   if(!email)return fail(403);
   try {
     const role=await membership(env,email);

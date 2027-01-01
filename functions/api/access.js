@@ -3,7 +3,7 @@ import {identity,membership} from './workbook.js';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 
 export async function access(request,env){
- const email=await identity(request);
+ const email=await identity(request,env);
  if(!email)return reply({error:'Sign in again.'},403);
  try {
   const role=await membership(env,email);
