@@ -102,3 +102,10 @@
  .auth-private { margin-top: 16px; }
  .auth-landing { padding: 16px; }
 }
+
+.auth-mode-content { animation: dashboard-enter 230ms ease-out both; }
+.auth-intro { background: radial-gradient(ellipse at 75% 0%, #48795a, transparent 65%), linear-gradient(145deg,#173e30,#0b251e); }
+.admin-nav { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+.admin-nav span { color:var(--muted); font-size:14px; font-weight:650; }
+[data-theme="dark"] .auth-intro { background: radial-gradient(ellipse at 75% 0%, #345b45, transparent 65%), linear-gradient(145deg,#153327,#0b2119); }
+@media (prefers-reduced-motion: reduce) { .auth-mode-content { animation:none; } }

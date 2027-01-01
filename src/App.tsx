@@ -144,12 +144,12 @@ function SignIn(){
     <button type="button" aria-pressed={firstVisit} onClick={()=>setMode('register')}>Request access</button>
     <button type="button" aria-pressed={mode==='admin'} onClick={()=>setMode('admin')}>Manage access</button>
    </div>
-   <h1 id="auth-title">{firstVisit?'Request report access':mode==='admin'?'Administrator sign-in':'Welcome back'}</h1>
-   <p>{firstVisit?'Sign in with your Google account to send a request for administrator review.':'Sign in to view your company’s latest inventory reports.'}</p>
+   <div className="auth-mode-content" key={mode}><h1 id="auth-title">{firstVisit?'Request report access':mode==='admin'?'Administrator sign-in':'Welcome back'}</h1>
+   <p>{firstVisit?'Sign in with your Google account to send a request for administrator review.':mode==='admin'?'Review access requests and open the same company reports available to viewers.':'Sign in to view your company’s latest inventory reports.'}</p>
    {firstVisit&&<ol className="auth-steps">
     <li>Choose the Google account you want to use.</li>
     <li>Send your request and wait for admin approval.</li>
-   </ol>}
+   </ol>}</div>
    <div className="auth-button" ref={button}/>
    {error&&<p role="alert">Google sign-in couldn’t load. <a href="/">Reload to retry</a>.</p>}
    <p className="auth-help">{firstVisit?"Need approval? Ask your administrator to add your Google email.":"Use your approved Google account to access the dashboard."}</p>
@@ -191,6 +191,7 @@ function AccountAccess({token,mode}:{token:string;mode:string}){
   <DriveApp token={token}/>
  </>;
  return <main className="auth-page"><section className="auth-card access-card">
+  {manage&&access?.role==='admin'&&<nav className="admin-nav" aria-label="Administrator workspace"><button className="button primary" onClick={()=>setManage(false)}>Open company reports</button><span aria-current="page">Manage access</span></nav>}
   <h1>{manage?'Manage company access':'Company access'}</h1>
   {!access&&!error&&<p role="status">Checking your account…</p>}
   {access?.role==='new'&&mode!=='register'&&<p>Your account needs approval. <a href="/">Go to Request access</a> to request access.</p>}
@@ -208,7 +209,6 @@ function AccountAccess({token,mode}:{token:string;mode:string}){
   {error&&<p role="alert">{error}</p>}
   <div className="access-actions">
    {(manage||access?.role==='pending'||error)&&<button className="button secondary" disabled={busy} onClick={()=>load()}>Refresh</button>}
-   {manage&&<button className="button secondary" onClick={()=>setManage(false)}>Back to reports</button>}
    <a href="/">Sign out</a>
   </div>
  </section></main>
