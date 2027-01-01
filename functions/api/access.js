@@ -8,7 +8,7 @@ export async function access(request,env){
  try {
   const role=await membership(env,email);
   if(request.method==='GET'){
-   if(role!=='admin')return reply({role});
+   if(role!=='admin')return reply({role,email});
    const {results}=await env.AUDIT.prepare('SELECT email,status,updated_at FROM access_requests ORDER BY updated_at DESC').all();
    const known=new Set(results.map(row=>row.email));
    const admins=String(env.ADMINS??'').toLowerCase().split(',').map(x=>x.trim());
@@ -19,7 +19,7 @@ export async function access(request,env){
    const {results:history}=await env.AUDIT.prepare('SELECT email,MAX(issued_utc) AS last_delivery FROM deliveries GROUP BY email').all();
    const activityByEmail=new Map(activity.map(row=>[row.email,row]));
    const historyByEmail=new Map(history.map(row=>[row.email,row.last_delivery]));
-   return reply({role,users:results.map(row=>({...row,...activityByEmail.get(row.email),last_delivery:historyByEmail.get(row.email)}))});
+   return reply({role,email,users:results.map(row=>({...row,...activityByEmail.get(row.email),last_delivery:historyByEmail.get(row.email)}))});
   }
   if(request.method!=='POST')return reply({},405);
   const {action,target}=await request.json();

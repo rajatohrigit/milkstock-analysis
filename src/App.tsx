@@ -28,7 +28,7 @@ function AnomalyTable({data,title,subtitle,limit=12}:{data:Anomaly[];title:strin
 type UploadedDataset={sheets:Sheet[];warnings:string[];name:string;index:number};
 function Workspace({uploaded,onNewFile,sync}:{sync?:string;uploaded:UploadedDataset;onNewFile:()=>void}){
  const {sheets,warnings,name:fileName}=uploaded;
- const [sheetIndex,setSheetIndex]=useState(uploaded.index),[tab,setTab]=useState<Tab>('Descriptive'),[dateOrder,setDateOrder]=useState<'DMY'|'MDY'>('DMY'),[header,setHeader]=useState<number|undefined>(),[dateKey,setDateKey]=useState(''),[numKey,setNumKey]=useState(''),[unit,setUnit]=useState(''),[catKey,setCatKey]=useState(''),[catValue,setCatValue]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[period,setPeriod]=useState<'day'|'week'|'month'|'year'>('month'),[scenario,setScenario]=useState(0),[left,setLeft]=useState(''),[right,setRight]=useState(''),[reconMode,setReconMode]=useState<'columns'|'transactions'>('columns'),[reconType,setReconType]=useState(''),[reconQty,setReconQty]=useState(''),[leftType,setLeftType]=useState('Purchase'),[rightType,setRightType]=useState('Issue'),[menu,setMenu]=useState(false);
+ const [sheetIndex,setSheetIndex]=useState(uploaded.index),[tab,setTab]=useState<Tab>(()=>{const saved=drive?readTabStorage('milkstock-report-tab'):null;return TABS.find(t=>t.name===saved)?.name??'Descriptive'}),[dateOrder,setDateOrder]=useState<'DMY'|'MDY'>('DMY'),[header,setHeader]=useState<number|undefined>(),[dateKey,setDateKey]=useState(''),[numKey,setNumKey]=useState(''),[unit,setUnit]=useState(''),[catKey,setCatKey]=useState(''),[catValue,setCatValue]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[period,setPeriod]=useState<'day'|'week'|'month'|'year'>('month'),[scenario,setScenario]=useState(0),[left,setLeft]=useState(''),[right,setRight]=useState(''),[reconMode,setReconMode]=useState<'columns'|'transactions'>('columns'),[reconType,setReconType]=useState(''),[reconQty,setReconQty]=useState(''),[leftType,setLeftType]=useState('Purchase'),[rightType,setRightType]=useState('Issue'),[menu,setMenu]=useState(false);
  const ds=useMemo(()=>profile(sheets[sheetIndex],dateOrder,header,warnings),[sheets,sheetIndex,dateOrder,header,warnings]);
  const numeric=ds.columns.filter(c=>c.kind==='numeric'),dates=ds.columns.filter(c=>c.kind==='date'),cats=ds.columns.filter(c=>c.kind==='categorical'||c.kind==='text'),col=numeric.find(c=>c.key===numKey)||numeric[0],dateCol=dates.find(c=>c.key===dateKey)||dates[0],cat=cats.find(c=>c.key===catKey)||cats[0],activeUnit=col?.units.includes(unit)?unit:col?.units[0]||'',actualDate=dateCol?.key||'',actualNum=col?.key||'',actualCat=cat?.key||'';
  const schema=JSON.stringify(ds.columns.map(c=>[c.key,c.name,c.kind]));
@@ -53,7 +53,7 @@ function Workspace({uploaded,onNewFile,sync}:{sync?:string;uploaded:UploadedData
 
  const filters=Boolean(start||end||catValue);
  const reset=()=>{setStart('');setEnd('');setCatValue('')};
- const switchTab=(t:Tab)=>{setTab(t);setMenu(false);window.scrollTo({top:0,behavior:'smooth'})};
+ const switchTab=(t:Tab)=>{if(drive)writeTabStorage('milkstock-report-tab',t);setTab(t);setMenu(false);window.scrollTo({top:0,behavior:'smooth'})};
  const cleaningFindings=basicAnoms.filter(a=>a.type==='Missing value'||a.type==='Invalid value'||a.type==='Duplicate'||a.type==='Remark');
  const exportAnomalies=()=>download('anomaly-report.csv',anomalyCsv(anomalies));const exportClean=()=>download('cleaned-data.csv',cleanedCsv(rows,ds.columns));
  return <div className="app-shell"><aside className={'sidebar '+(menu?'opened':'')}><div className="brand"><div className="brand-icon"><Leaf size={23} strokeWidth={2.4}/></div><div><b>MilkStock</b><span>INTELLIGENCE</span></div></div><div className="side-caption">REPORTS</div>{!drive&&<button className="nav-item upload-nav" onClick={onNewFile}><CheckCircle2 size={20}/><div><b>Change file</b><small>Upload another spreadsheet</small></div></button>}<nav aria-label="Analytics modules">{TABS.map(t=><button key={t.name} aria-current={tab===t.name?'page':undefined} className={'nav-item '+(tab===t.name?'active':'')} onClick={()=>switchTab(t.name)}><t.icon size={20}/><div><b>{t.name==='Overview'?'Data Quality':t.name}</b><small>{t.label}</small></div></button>)}</nav><div className="side-bottom"><div className="local-note"><span className="status-dot"></span>Private by design<p>{drive?'Drive access is logged.':'Files stay in your browser.'}</p></div></div></aside>{menu&&<button className="scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
@@ -125,18 +125,35 @@ function SignOut(){
   try{
    const response=await fetch('/api/session',{method:'DELETE'});
    if(response.status!==204)throw Error();
+   clearReportSnapshot();
    window.location.replace('/');
   }catch{setError(true);setBusy(false)}
  }
  return <><button className="button primary" disabled={busy} onClick={signOut}>Sign out</button>{error&&<span role="alert">Sign-out failed. Try again.</span>}</>;
 }
 
-function DashboardLoading(){
- return <main className="dashboard-loading" aria-busy="true">
-  <span className="sr-only" role="status">Loading MilkStock</span>
-  <div className="loading-header" aria-hidden="true"/>
-  <div className="loading-content" aria-hidden="true"><div/><div/><div/></div>
- </main>;
+const snapshotKey='milkstock-report-snapshot';
+
+function readTabStorage(key:string){
+ try{return sessionStorage.getItem(key)}catch{return null}
+}
+function writeTabStorage(key:string,value:string){
+ try{sessionStorage.setItem(key,value)}catch{}
+}
+function clearReportSnapshot(){
+ try{sessionStorage.removeItem(snapshotKey);sessionStorage.removeItem('milkstock-report-tab')}catch{}
+}
+
+type Snapshot={email:string;report:UploadedDataset;version:string;modified:string};
+function restoreSnapshot(email:string):Snapshot|null{
+ try{
+  const raw=readTabStorage(snapshotKey);
+  if(!raw)return null;
+  const saved=JSON.parse(raw,(_key,value)=>value?.milkstockDate?new Date(value.milkstockDate):value) as Snapshot;
+  if(saved.email===email)return saved;
+ }catch{}
+ clearReportSnapshot();
+ return null;
 }
 
 function SignIn(){
@@ -175,7 +192,7 @@ function SignIn(){
   document.head.appendChild(script);
   return ()=>{script.onload=null;script.remove()};
  },[checking,signedIn]);
- if(checking)return <DashboardLoading/>;
+ if(checking)return null;
  if(signedIn)return <AccountAccess mode={mode}/>;
  return <main className="auth-page auth-landing"><ThemeControls/>
   <div className="auth-layout">
@@ -208,7 +225,7 @@ function SignIn(){
 }
 
 type AccessUser = {email:string;status:string;online?:number;last_seen?:string;last_delivery?:string};
-type AccessStatus = {role:string;users?:AccessUser[]};
+type AccessStatus = {role:string;email?:string;users?:AccessUser[]};
 
 function AccountAccess({mode}:{mode:string}){
  const [access,setAccess]=useState<AccessStatus>();
@@ -241,12 +258,12 @@ function AccountAccess({mode}:{mode:string}){
  }
  useEffect(()=>{void load()},[]);
 
- if(!access&&!error)return <DashboardLoading/>;
+ if(!access&&!error)return null;
  if(mode==='admin'&&access&&access.role!=='admin')return <main className="auth-page"><section className="auth-card"><h1>Administrator access required</h1><p>Use your designated administrator Google account.</p><a href="/">Return to sign-in</a></section></main>;
 
  if((access?.role==='approved'||access?.role==='admin')&&!manage)return <>
   {access.role==='admin'&&<div className="access-toolbar"><button className="button secondary" onClick={()=>{setManage(true);void load()}}>Manage access</button></div>}
-  <DriveApp/>
+  <DriveApp key={access.email} email={access.email??''}/>
  </>;
  return <main className="auth-page"><ThemeControls/><section className="auth-card access-card">
   {manage&&access?.role==='admin'&&<nav className="admin-nav" aria-label="Administrator workspace"><button className="button primary" onClick={()=>setManage(false)}>Open company reports</button><span aria-current="page">Manage access</span></nav>}
@@ -278,11 +295,12 @@ function AccountAccess({mode}:{mode:string}){
  </section></main>
 }
 
-function DriveApp(){
- const [uploaded,setUploaded]=useState<UploadedDataset|null>(null);
- const [status,setStatus]=useState('');
+function DriveApp({email}:{email:string}){
+ const [saved]=useState(()=>email?restoreSnapshot(email):null);
+ const [uploaded,setUploaded]=useState<UploadedDataset|null>(saved?.report??null);
+ const [status,setStatus]=useState(saved?'Google Drive · Modified '+saved.modified:'');
  useEffect(()=>{
-  let stopped=false, timer=0, version='', modified='';
+  let stopped=false, timer=0, version=saved?.version??'', modified=saved?.modified??'';
   const controller=new AbortController();
   async function check(){
    try{
@@ -292,6 +310,7 @@ function DriveApp(){
     });
     if(stopped)return;
     if([0,401,403].includes(response.status)){
+     clearReportSnapshot();
      setUploaded(null);
      setStatus('Access denied or your session expired. Sign in again with an approved Google account.');
      return;
@@ -306,21 +325,27 @@ function DriveApp(){
      if(index<0)throw Error();
      version=next;
      modified=new Date(response.headers.get('X-Drive-Modified')!).toLocaleString();
-     setUploaded({...result,index,name});
+     const report={...result,index,name};
+     setUploaded(report);
+     if(email){
+      const snapshot:Snapshot={email,report,version,modified};
+      writeTabStorage(snapshotKey,JSON.stringify(snapshot,function(key,value){
+       return this[key] instanceof Date?{milkstockDate:this[key].toISOString()}:value;
+      }));
+     }
     }
     setStatus('Google Drive · Modified '+modified+' · Checked '+new Date().toLocaleTimeString());
    }catch{
     if(stopped)return;
     version='';
-    setUploaded(null);
-    setStatus('Unable to verify or read the Drive file. Retrying in 30 seconds.');
+    setStatus('Could not refresh Google Drive. Retrying in 30 seconds.');
    }
    timer=window.setTimeout(check,30000);
   }
   check();
   return ()=>{stopped=true;controller.abort();clearTimeout(timer)};
  },[]);
- if(!uploaded&&!status)return <DashboardLoading/>;
+ if(!uploaded&&!status)return null;
  if(!uploaded)return <main className="auth-page"><section className="auth-card"><h1>MilkStock Intelligence</h1><p role="status">{status}</p><a className="button secondary" href="/">Retry</a> <SignOut/></section></main>;
  return <Workspace key={JSON.stringify(uploaded.sheets.map(s=>s.name))} uploaded={uploaded} onNewFile={()=>{}} sync={status}/>;
 }
