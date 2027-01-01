@@ -135,20 +135,20 @@ function SignIn(){
     <div className="auth-identity"><div className="brand-icon"><Leaf size={25} aria-hidden="true"/></div>MilkStock Intelligence</div>
     <h2>Inventory insights from your company’s latest data.</h2>
     <p>Track stock, spot changes, and plan ahead with reports that refresh from Google Drive.</p>
-    <div className="auth-private"><CheckCircle2 size={19} aria-hidden="true"/> Private workspace for approved employees</div>
+    <div className="auth-private"><CheckCircle2 size={19} aria-hidden="true"/> Private workspace for approved viewers</div>
    </aside>
   <section className="auth-card" aria-labelledby="auth-title">
    <p className="auth-brand">Account access</p>
    <div className="auth-mode" role="group" aria-label="Account options">
-    <button type="button" aria-pressed={mode==='employee'} onClick={()=>setMode('employee')}>Employee sign-in</button>
-    <button type="button" aria-pressed={firstVisit} onClick={()=>setMode('register')}>Employee registration</button>
-    <button type="button" aria-pressed={mode==='admin'} onClick={()=>setMode('admin')}>Admin sign-in</button>
+    <button type="button" aria-pressed={mode==='employee'} onClick={()=>setMode('employee')}>View reports</button>
+    <button type="button" aria-pressed={firstVisit} onClick={()=>setMode('register')}>Request access</button>
+    <button type="button" aria-pressed={mode==='admin'} onClick={()=>setMode('admin')}>Manage access</button>
    </div>
-   <h1 id="auth-title">{firstVisit?'Request employee access':mode==='admin'?'Administrator sign-in':'Welcome back'}</h1>
+   <h1 id="auth-title">{firstVisit?'Request report access':mode==='admin'?'Administrator sign-in':'Welcome back'}</h1>
    <p>{firstVisit?'Sign in with your Google account to send a request for administrator review.':'Sign in to view your company’s latest inventory reports.'}</p>
    {firstVisit&&<ol className="auth-steps">
-    <li>Choose the Google account you want to register.</li>
-    <li>Send your request and wait for your administrator to verify your employment.</li>
+    <li>Choose the Google account you want to use.</li>
+    <li>Send your request and wait for admin approval.</li>
    </ol>}
    <div className="auth-button" ref={button}/>
    {error&&<p role="alert">Google sign-in couldn’t load. <a href="/">Reload to retry</a>.</p>}
@@ -193,14 +193,14 @@ function AccountAccess({token,mode}:{token:string;mode:string}){
  return <main className="auth-page"><section className="auth-card access-card">
   <h1>{manage?'Manage company access':'Company access'}</h1>
   {!access&&!error&&<p role="status">Checking your account…</p>}
-  {access?.role==='new'&&mode!=='register'&&<p>Your account needs approval. <a href="/">Return to Employee registration</a> to request access.</p>}
+  {access?.role==='new'&&mode!=='register'&&<p>Your account needs approval. <a href="/">Go to Request access</a> to request access.</p>}
   {access?.role==='new'&&mode==='register'&&<><p>Request permission to view company reports using your signed-in Google email.</p><button className="button primary" disabled={busy} onClick={()=>load('request')}>Request access</button></>}
   {access?.role==='pending'&&<p role="status">Request sent. An administrator must approve your email before you can open reports.</p>}
   {['denied','revoked'].includes(access?.role??'')&&<p>Access unavailable. Contact your administrator for help.</p>}
-  {manage&&<><p>Verify each pending email against your employee records before approving it.</p>
-   <p>{access?.users?.filter(u=>u.status==='pending').length??0} pending · {access?.users?.filter(u=>u.status==='approved').length??0} registered · {access?.users?.filter(u=>u.status==='approved'&&u.online).length??0} active in the last 2 minutes</p>
+  {manage&&<><p>Verify each requester before approving report access.</p>
+   <p>{access?.users?.filter(u=>u.status==='pending').length??0} pending · {access?.users?.filter(u=>u.status==='approved').length??0} approved · {access?.users?.filter(u=>u.status==='approved'&&u.online).length??0} active in the last 2 minutes</p>
    <ul className="access-list">{access?.users?.map(user=><li key={user.email}>
-    <div><strong>{user.email}</strong><span>{user.status==='approved'?'Registered':user.status}{user.status==='approved'&&user.online?' · Online':''}</span><span>Last report delivery {user.last_delivery ? user.last_delivery+' UTC' : '—'}</span></div>
+    <div><strong>{user.email}</strong><span>{user.status==='approved'?'Approved viewer':user.status}{user.status==='approved'&&user.online?' · Online':''}</span><span>Last report delivery {user.last_delivery ? user.last_delivery+' UTC' : '—'}</span></div>
     {user.status==='pending'&&<><button className="button primary small" disabled={busy} onClick={()=>load('approved',user.email)}>Approve</button><button className="button secondary small" disabled={busy} onClick={()=>load('denied',user.email)}>Deny</button></>}
     {user.status==='approved'&&<button className="button secondary small" disabled={busy} onClick={()=>{if(window.confirm('Remove report access for '+user.email+'?'))void load('revoked',user.email)}}>Remove access</button>}
    </li>)}</ul>
