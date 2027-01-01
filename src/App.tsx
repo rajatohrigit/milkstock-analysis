@@ -131,6 +131,14 @@ function SignOut(){
  return <><button className="button primary" disabled={busy} onClick={signOut}>Sign out</button>{error&&<span role="alert">Sign-out failed. Try again.</span>}</>;
 }
 
+function DashboardLoading(){
+ return <main className="dashboard-loading" aria-busy="true">
+  <span className="sr-only" role="status">Loading MilkStock</span>
+  <div className="loading-header" aria-hidden="true"/>
+  <div className="loading-content" aria-hidden="true"><div/><div/><div/></div>
+ </main>;
+}
+
 function SignIn(){
  const [signedIn,setSignedIn]=useState(false);
  const [checking,setChecking]=useState(true);
@@ -167,7 +175,7 @@ function SignIn(){
   document.head.appendChild(script);
   return ()=>{script.onload=null;script.remove()};
  },[checking,signedIn]);
- if(checking)return <main className="auth-page"><p role="status">Checking your session…</p></main>;
+ if(checking)return <DashboardLoading/>;
  if(signedIn)return <AccountAccess mode={mode}/>;
  return <main className="auth-page auth-landing"><ThemeControls/>
   <div className="auth-layout">
@@ -233,6 +241,7 @@ function AccountAccess({mode}:{mode:string}){
  }
  useEffect(()=>{void load()},[]);
 
+ if(!access&&!error)return <DashboardLoading/>;
  if(mode==='admin'&&access&&access.role!=='admin')return <main className="auth-page"><section className="auth-card"><h1>Administrator access required</h1><p>Use your designated administrator Google account.</p><a href="/">Return to sign-in</a></section></main>;
 
  if((access?.role==='approved'||access?.role==='admin')&&!manage)return <>
@@ -271,7 +280,7 @@ function AccountAccess({mode}:{mode:string}){
 
 function DriveApp(){
  const [uploaded,setUploaded]=useState<UploadedDataset|null>(null);
- const [status,setStatus]=useState('Connecting to Google Drive…');
+ const [status,setStatus]=useState('');
  useEffect(()=>{
   let stopped=false, timer=0, version='', modified='';
   const controller=new AbortController();
@@ -311,7 +320,8 @@ function DriveApp(){
   check();
   return ()=>{stopped=true;controller.abort();clearTimeout(timer)};
  },[]);
- if(!uploaded)return <main className="auth-page"><section className="auth-card"><h1>MilkStock Intelligence</h1><p role="status">{status}</p><a className="button secondary" href="/">Back to sign-in</a></section></main>;
+ if(!uploaded&&!status)return <DashboardLoading/>;
+ if(!uploaded)return <main className="auth-page"><section className="auth-card"><h1>MilkStock Intelligence</h1><p role="status">{status}</p><a className="button secondary" href="/">Retry</a> <SignOut/></section></main>;
  return <Workspace key={JSON.stringify(uploaded.sheets.map(s=>s.name))} uploaded={uploaded} onNewFile={()=>{}} sync={status}/>;
 }
 const ThemeContext=createContext<{theme:'light'|'dark';setTheme:(theme:'light'|'dark')=>void}>({theme:'light',setTheme:()=>{}});
