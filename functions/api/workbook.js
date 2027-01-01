@@ -69,14 +69,14 @@ export async function onRequest({request,env}) {
     const token = await driveToken(env.GOOGLE_SERVICE_ACCOUNT);
     const url = 'https://www.googleapis.com/drive/v3/files/'+id;
     const get = path => fetch(url+path,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-    const meta = await get('?supportsAllDrives=true&fields=name,mimeType,version,size,trashed,modifiedTime');
+    const meta = await get('?supportsAllDrives=true&fields=name,mimeType,version,size,trashed,modifiedTime,sha256Checksum');
     if (!meta.ok) return fail(502);
     const file = await meta.json();
     if (file.trashed || !file.version) return fail(502);
     const sheet = file.mimeType === 'application/vnd.google-apps.spreadsheet';
     if (!sheet && !/\.(xlsx|csv)$/i.test(file.name)) return fail(415);
     if (!sheet && Number(file.size)>limit) return fail(413);
-    const version = id+'.'+file.version;
+    const version = ['v2',id,file.version,file.sha256Checksum].filter(Boolean).join('.');
     if (request.headers.get('X-Drive-Version')===version) return fail(204);
     const data = await get(sheet
       ? '/export?mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -85,6 +85,11 @@ export async function onRequest({request,env}) {
     const bytes = await data.arrayBuffer();
     if (bytes.byteLength>limit) return fail(413);
     if (!bytes.byteLength) return fail(502);
+    if (!sheet && file.sha256Checksum) {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      const checksum = Array.from(digest,byte=>byte.toString(16).padStart(2,'0')).join('');
+      if (checksum !== file.sha256Checksum.toLowerCase()) return fail(503);
+    }
     const result = await env.AUDIT.prepare('INSERT INTO deliveries(email,file_id,version) VALUES (?,?,?)')
       .bind(email,id,file.version).run();
     if (!result.success) return fail(503);
