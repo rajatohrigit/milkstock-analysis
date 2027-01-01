@@ -129,10 +129,16 @@ function SignIn(){
   return ()=>{script.onload=null;script.remove()};
  },[]);
  if(token)return <AccountAccess token={token} mode={mode}/>;
- return <main className="auth-page">
+ return <main className="auth-page auth-landing">
+  <div className="auth-layout">
+   <aside className="auth-intro">
+    <div className="auth-identity"><div className="brand-icon"><Leaf size={25} aria-hidden="true"/></div>MilkStock Intelligence</div>
+    <h2>Inventory insights from your company’s latest data.</h2>
+    <p>Track stock, spot changes, and plan ahead with reports that refresh from Google Drive.</p>
+    <div className="auth-private"><CheckCircle2 size={19} aria-hidden="true"/> Private workspace for approved employees</div>
+   </aside>
   <section className="auth-card" aria-labelledby="auth-title">
-   <div className="brand-icon"><Leaf size={25} aria-hidden="true"/></div>
-   <p className="auth-brand">MilkStock Intelligence</p>
+   <p className="auth-brand">Account access</p>
    <div className="auth-mode" role="group" aria-label="Account options">
     <button type="button" aria-pressed={mode==='employee'} onClick={()=>setMode('employee')}>Employee sign-in</button>
     <button type="button" aria-pressed={firstVisit} onClick={()=>setMode('register')}>Employee registration</button>
@@ -148,6 +154,7 @@ function SignIn(){
    {error&&<p role="alert">Google sign-in couldn’t load. <a href="/">Reload to retry</a>.</p>}
    <p className="auth-help">{firstVisit?"Need approval? Ask your administrator to add your Google email.":"Use your approved Google account to access the dashboard."}</p>
   </section>
+  </div>
  </main>
 }
 
@@ -252,4 +259,20 @@ function DriveApp({token}:{token:string}){
  if(!uploaded)return <main className="auth-page"><section className="auth-card"><h1>MilkStock Intelligence</h1><p role="status">{status}</p><a className="button secondary" href="/">Back to sign-in</a></section></main>;
  return <Workspace key={JSON.stringify(uploaded.sheets.map(s=>s.name))} uploaded={uploaded} onNewFile={()=>{}} sync={status}/>;
 }
-export default drive?SignIn:LocalApp;
+export default function App(){
+ const [theme,setTheme]=useState<'light'|'dark'>(()=>{
+  try{return localStorage.getItem('milkstock-theme')==='dark'?'dark':'light'}
+  catch{return 'light'}
+ });
+ useEffect(()=>{
+  document.documentElement.dataset.theme=theme;
+  try{localStorage.setItem('milkstock-theme',theme)}catch{}
+ },[theme]);
+ return <>
+  <div className="theme-controls" role="group" aria-label="Color theme">
+   <button type="button" aria-pressed={theme==='light'} onClick={()=>setTheme('light')}>Light</button>
+   <button type="button" aria-pressed={theme==='dark'} onClick={()=>setTheme('dark')}>Dark</button>
+  </div>
+  {drive?<SignIn/>:<LocalApp/>}
+ </>;
+}
