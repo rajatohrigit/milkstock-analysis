@@ -136,3 +136,11 @@
 .access-grant div { display:flex; flex-wrap:wrap; gap:8px; }
 .access-grant input { flex:1 1 220px; min-width:0; border:1px solid var(--line); border-radius:9px; padding:8px 12px; background:var(--surface); color:var(--ink); }
 
+
+.simple-report-filters { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+.simple-report-filters .field { min-width:min(100%,210px); }
+.simple-report-filters > span { color:var(--muted); padding-bottom:10px; font-size:14px; }
+.simple-report-filters > button { margin-left:auto; }
+@media print {
+ .simple-report-filters,.control-panel { display:none!important; }
+}
