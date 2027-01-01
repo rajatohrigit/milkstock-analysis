@@ -24,3 +24,37 @@
 .phone-tabs{display:none}.sidebar{overflow-y:auto}.page-head p,.page-head .file-state,.control-top>div{display:none}.page-head h1{font-size:clamp(34px,3vw,46px)}.app-shell .content{gap:16px}.filterline,.pulse-head,.chartkey,.segments{display:flex;align-items:center;gap:10px}.filterline{cursor:pointer;font-size:14px;flex-wrap:wrap}.filterline b{margin-left:auto}.panel.control-panel{padding:13px 18px}.control-panel[open] summary{margin-bottom:14px}.control-top{margin:0}.report-context.simple-context{padding:0;background:transparent;border:none}.simple-context>div:not(:first-child){display:none}.simple-context .report-range span{display:none}.simple-context .report-range strong{font:500 15px system-ui}.simple-context.report-context{grid-template-columns:1fr}.maincards .metric:first-child{background:#183e30;color:white}.maincards .metric:first-child :is(strong,small,.metric-top){color:#f4fae4}.maincards .metric strong{font:400 clamp(26px,2.6vw,41px) Georgia;letter-spacing:-1px}.maincards .metric{min-height:128px;gap:7px}.pulse h2{font-size:22px;font-weight:650;letter-spacing:-.6px}.pulse p{font-size:14px;line-height:1.55;color:#526951}.pulse-head{justify-content:space-between;flex-wrap:wrap}.segments{background:#eef2e7;border-radius:10px;padding:4px;gap:3px}.segments button{font-size:14px;padding:6px 14px;border-radius:7px;font-weight:600}.segments button[aria-pressed=true]{background:#204937;color:white}.chartkey{margin:22px 0 12px;gap:18px;flex-wrap:wrap;font-size:13px}.chartkey span:before{content:'';display:inline-block;width:18px;border-top:3px solid #91b258;vertical-align:middle;margin-right:7px}.chartkey span:nth-child(2):before{border-color:#174434}.chartkey span:nth-child(3):before{border-top:2px dashed #be743e}.readout{display:grid;grid-template-columns:repeat(4,1fr);padding:16px 0;border-block:1px solid #e0e8db;gap:14px;color:#526550;font-size:14px}.readout strong{display:block;color:#1c402f;font-size:22px;font-weight:600}.pulse .takeaway{margin:16px 0 0;border-left:3px solid #abc56e;padding-left:14px;font-size:16px;color:#314f3a}.drivers{margin-top:18px}.drivers>div{display:grid;grid-template-columns:90px 180px 1fr 90px;gap:12px;align-items:center;padding:9px 0;font-size:14px;border-bottom:1px solid #e4eadf}.drivers>div>div{position:relative;height:14px;background:linear-gradient(90deg,transparent 49.8%,#bbc8b6 50%,transparent 50.2%)}.drivers i{position:absolute;height:100%;border-radius:3px;background:#588655}.drivers strong{text-align:right}.report-panel .chart-box,.pulse{min-width:0}.report-panel .panel-head{flex-wrap:wrap}
 @media(max-width:900px){.readout{grid-template-columns:1fr 1fr}.drivers>div{grid-template-columns:65px 1fr 72px}.drivers>div>span{display:none}.phone-tabs{display:flex;gap:6px;flex-wrap:wrap}.phone-tabs button{padding:7px 10px;border:1px solid #cad7bf;border-radius:8px;font-size:14px}.phone-tabs [aria-current]{color:white;background:#1d4433}.filterline b{margin-left:0}.chartkey{gap:9px}.maincards .metric{padding:13px}.pulse h2{font-size:20px}}
 @media print{.phone-tabs,.segments{display:none}}
+
+.auth-page {
+ min-height: 100dvh;
+ display: grid;
+ place-items: center;
+ padding: 24px;
+ background: radial-gradient(ellipse at 15% 10%, #d6eee1, transparent 56%), #f3f7f5;
+ color: #173a2e;
+}
+.auth-card {
+ width: min(100%, 456px);
+ padding: clamp(24px, 6vw, 44px);
+ border: 1px solid #dce8e0;
+ border-radius: 24px;
+ background: white;
+ box-shadow: 0 20px 60px #143c2720;
+ animation: dashboard-enter 280ms ease-out both;
+}
+.auth-card h1 { font-size: clamp(23px, 5vw, 31px); font-weight: 750; line-height: 1.2; margin: 18px 0 10px; }
+.auth-card p { line-height: 1.55; margin-bottom: 16px; }
+.auth-button { min-height: 44px; margin: 24px 0; }
+.auth-card .auth-help { border-top: 1px solid #dce8e0; padding-top: 16px; margin-bottom: 0; color: #486459; font-size: 14px; }
+.auth-card a:focus-visible, .app-shell button:focus-visible, .app-shell a:focus-visible { outline: 2px solid #26805a; outline-offset: 3px; }
+.sync-status { width: fit-content; padding: 6px 12px; margin-bottom: 12px; border-radius: 8px; background: #e4f3eb; color: #20573d; font-size: 13px; }
+.app-shell .main, .app-shell .page-head { animation: dashboard-enter 240ms ease-out both; }
+.app-shell :is(button, a) { transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+@keyframes dashboard-enter {
+ from { opacity: 0; transform: translateY(6px); }
+ to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .auth-card, .app-shell .main, .app-shell .page-head { animation: none; }
+ .app-shell :is(button, a) { transition: none; }
+}
