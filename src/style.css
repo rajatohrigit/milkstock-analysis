@@ -144,3 +144,8 @@
 @media print {
  .simple-report-filters,.control-panel { display:none!important; }
 }
+
+.admin-nav { gap:8px; }
+.admin-nav [aria-current="page"] { display:inline-flex; align-items:center; min-height:40px; padding:9px 15px; border-radius:9px; background:light-dark(#224b36,#b9ce86); color:light-dark(#f8fbe9,#183328); font-size:14px; font-weight:700; }
+.access-toolbar .admin-nav { border:0; padding:0; }
+@media(min-width:1000px) { .access-toolbar { margin-left:242px; } }

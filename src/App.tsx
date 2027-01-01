@@ -143,7 +143,7 @@ function SignOut(){
    window.location.replace('/');
   }catch{setError(true);setBusy(false)}
  }
- return <><button className="button primary" disabled={busy} onClick={signOut}>Sign out</button>{error&&<span role="alert">Sign-out failed. Try again.</span>}</>;
+ return <><button className="button secondary" disabled={busy} onClick={signOut}>{busy?'Signing out…':'Sign out'}</button>{error&&<span role="alert">Sign-out failed. Try again.</span>}</>;
 }
 
 const snapshotKey='milkstock-report-snapshot';
@@ -173,6 +173,7 @@ function restoreSnapshot(email:string):Snapshot|null{
 function SignIn(){
  const [signedIn,setSignedIn]=useState(false);
  const [checking,setChecking]=useState(true);
+ const [sessionUnavailable,setSessionUnavailable]=useState(false);
  const [loginError,setLoginError]=useState('');
  const [mode,setMode]=useState<'employee'|'register'|'admin'>('employee');
  const firstVisit=mode==='register';
@@ -181,12 +182,13 @@ function SignIn(){
  useEffect(()=>{
   let active=true;
   fetch('/api/session',{cache:'no-store'}).then(response=>{
+   if(response.status!==204&&response.status!==401)throw Error();
    if(active&&response.status===204)setSignedIn(true);
-  }).catch(()=>{}).finally(()=>{if(active)setChecking(false)});
+  }).catch(()=>{if(active)setSessionUnavailable(true)}).finally(()=>{if(active)setChecking(false)});
   return ()=>{active=false};
  },[]);
  useEffect(()=>{
-  if(checking||signedIn)return;
+  if(checking||signedIn||sessionUnavailable)return;
   const script=document.createElement('script');
   script.src='https://accounts.google.com/gsi/client';
   script.onload=()=>{
@@ -205,8 +207,11 @@ function SignIn(){
   script.onerror=()=>setError(true);
   document.head.appendChild(script);
   return ()=>{script.onload=null;script.remove()};
- },[checking,signedIn]);
+ },[checking,signedIn,sessionUnavailable]);
  if(checking)return null;
+ if(sessionUnavailable)return <main className="auth-page"><ThemeControls/><section className="auth-card">
+  <h1>We couldn’t check your session</h1><p role="alert">Try again in a moment.</p><a className="button secondary" href="/">Retry</a>
+ </section></main>;
  if(signedIn)return <AccountAccess mode={mode}/>;
  return <main className="auth-page auth-landing"><ThemeControls/>
   <div className="auth-layout">
@@ -241,6 +246,13 @@ function SignIn(){
 type AccessUser = {email:string;status:string;online?:number;last_seen?:string;last_delivery?:string};
 type AccessStatus = {role:string;email?:string;users?:AccessUser[]};
 
+function AdminNavigation({manage,onChange}:{manage:boolean;onChange:(manage:boolean)=>void}){
+ return <nav className="admin-nav" aria-label="Administrator workspace">
+  {manage?<button className="button secondary" onClick={()=>onChange(false)}>Company reports</button>:<span aria-current="page">Company reports</span>}
+  {manage?<span aria-current="page">Manage access</span>:<button className="button secondary" onClick={()=>onChange(true)}>Manage access</button>}
+ </nav>;
+}
+
 function AccountAccess({mode}:{mode:string}){
  const [access,setAccess]=useState<AccessStatus>();
  const [error,setError]=useState('');
@@ -273,16 +285,15 @@ function AccountAccess({mode}:{mode:string}){
  useEffect(()=>{void load()},[]);
 
  if(!access&&!error)return null;
- if(mode==='admin'&&access&&access.role!=='admin')return <main className="auth-page"><section className="auth-card"><h1>Administrator access required</h1><p>Use your designated administrator Google account.</p><a href="/">Return to sign-in</a></section></main>;
+ if(mode==='admin'&&access&&access.role!=='admin')return <main className="auth-page"><section className="auth-card"><h1>Administrator access required</h1><p>Use your designated administrator Google account.</p><SignOut/></section></main>;
 
  if((access?.role==='approved'||access?.role==='admin')&&!manage)return <>
-  {access.role==='admin'&&<div className="access-toolbar"><button className="button secondary" onClick={()=>{setManage(true);void load()}}>Manage access</button></div>}
+  {access.role==='admin'&&<div className="access-toolbar"><AdminNavigation manage={false} onChange={()=>{setManage(true);void load()}}/></div>}
   <DriveApp key={access.email} email={access.email??''}/>
  </>;
  return <main className="auth-page"><ThemeControls/><section className="auth-card access-card">
-  {manage&&access?.role==='admin'&&<nav className="admin-nav" aria-label="Administrator workspace"><button className="button primary" onClick={()=>setManage(false)}>Open company reports</button><span aria-current="page">Manage access</span></nav>}
+  {manage&&access?.role==='admin'&&<AdminNavigation manage onChange={setManage}/>}
   <h1>{manage?'Manage company access':'Company access'}</h1>
-  {!access&&!error&&<p role="status">Checking your account…</p>}
   {access?.role==='new'&&mode!=='register'&&<p>Your account needs approval. <a href="/">Go to Request access</a> to request access.</p>}
   {access?.role==='new'&&mode==='register'&&<><p>Request permission to view company reports using your signed-in Google email.</p><button className="button primary" disabled={busy} onClick={()=>load('request')}>Request access</button></>}
   {access?.role==='pending'&&<p role="status">Request sent. An administrator must approve your email before you can open reports.</p>}
