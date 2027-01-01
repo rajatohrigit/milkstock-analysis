@@ -111,6 +111,7 @@ type GoogleLogin = {
 
 function SignIn(){
  const [token,setToken]=useState('');
+ const [firstVisit,setFirstVisit]=useState(false);
  const [error,setError]=useState(false);
  const button=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -130,11 +131,20 @@ function SignIn(){
  return <main className="auth-page">
   <section className="auth-card" aria-labelledby="auth-title">
    <div className="brand-icon"><Leaf size={25} aria-hidden="true"/></div>
-   <h1 id="auth-title">MilkStock Intelligence</h1>
-   <p>Sign in to view your company’s latest inventory reports.</p>
+   <p className="auth-brand">MilkStock Intelligence</p>
+   <div className="auth-mode" role="group" aria-label="Account options">
+    <button type="button" aria-pressed={!firstVisit} onClick={()=>setFirstVisit(false)}>Sign in</button>
+    <button type="button" aria-pressed={firstVisit} onClick={()=>setFirstVisit(true)}>First-time access</button>
+   </div>
+   <h1 id="auth-title">{firstVisit?'Set up your access':'Welcome back'}</h1>
+   <p>{firstVisit?'Use the Google account your administrator approved for MilkStock.':'Sign in to view your company’s latest inventory reports.'}</p>
+   {firstVisit&&<ol className="auth-steps">
+    <li>Check which email your administrator approved.</li>
+    <li>Select that account when Google opens.</li>
+   </ol>}
    <div className="auth-button" ref={button}/>
    {error&&<p role="alert">Google sign-in couldn’t load. <a href="/">Reload to retry</a>.</p>}
-   <p className="auth-help">First time here? Use your approved Google account. If you need access, contact your administrator.</p>
+   <p className="auth-help">{firstVisit?"Need approval? Ask your administrator to add your Google email.":"Use your approved Google account to access the dashboard."}</p>
   </section>
  </main>
 }

@@ -58,3 +58,12 @@
  .auth-card, .app-shell .main, .app-shell .page-head { animation: none; }
  .app-shell :is(button, a) { transition: none; }
 }
+
+.auth-card .auth-brand { margin: 12px 0 20px; font-weight: 700; }
+.auth-mode { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #edf4ef; }
+.auth-mode button { flex: 1; padding: 9px 6px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; transition: background-color 160ms ease; }
+.auth-mode button[aria-pressed="true"] { background: white; box-shadow: 0 1px 4px #143c2720; }
+.auth-mode button:focus-visible { outline: 2px solid #26805a; outline-offset: 2px; }
+.auth-steps { padding-left: 22px; list-style: decimal; color: #486459; line-height: 1.55; font-size: 14px; }
+.auth-steps li + li { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .auth-mode button { transition: none; } }
